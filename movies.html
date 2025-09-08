@@ -1,0 +1,79 @@
+<!-- Save as movie_listings.html -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Movies — Listings</title>
+<style>
+  body{font-family:system-ui,Arial;max-width:980px;margin:28px auto;padding:12px}
+  .movie{display:flex;gap:12px;padding:12px;border:1px solid #eee;border-radius:8px;margin-bottom:12px;align-items:center}
+  .poster{width:88px;height:120px;background:#ddd;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#666}
+  .meta{flex:1}
+  .showtimes button{margin:4px;padding:6px 8px;border-radius:6px;border:1px solid #ddd;background:#f3f4f6;cursor:pointer}
+  header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  input,select{padding:8px;border-radius:6px;border:1px solid #ccc}
+</style>
+</head>
+<body>
+<header>
+  <h2>Now Showing</h2>
+  <div>
+    <select id="filterGenre"><option value="">All Genres</option></select>
+    <input id="search" placeholder="Search title or actor" />
+  </div>
+</header>
+
+<div id="list"></div>
+
+<script>
+const movies = [
+  {id:'m1',title:'The Final Voyage',genre:'Action',lang:'English',runtime:120,cast:['A. Star','B. Nova'],rating:'UA',showtimes:['2025-09-10 14:00','2025-09-10 18:00','2025-09-11 20:30']},
+  {id:'m2',title:'Love in Mumbai',genre:'Romance',lang:'Hindi',runtime:135,cast:['C. Heart','D. Soul'],rating:'U',showtimes:['2025-09-10 12:00','2025-09-10 16:30']},
+  {id:'m3',title:'Laugh Riot',genre:'Comedy',lang:'English',runtime:95,cast:['E. Funny'],rating:'U',showtimes:['2025-09-11 13:00','2025-09-11 19:00']},
+  {id:'m4',title:'Spacefall',genre:'Sci-Fi',lang:'English',runtime:142,cast:['F. Orbit'],rating:'UA',showtimes:['2025-09-10 21:00','2025-09-11 21:00']},
+  {id:'m5',title:'Healing Hands',genre:'Drama',lang:'Hindi',runtime:110,cast:['G. Care'],rating:'U',showtimes:['2025-09-12 11:00','2025-09-12 16:00']}
+];
+
+const genreSet = new Set(movies.map(m=>m.genre));
+const filterGenre = document.getElementById('filterGenre');
+genreSet.forEach(g=>{ const o=document.createElement('option'); o.value=g; o.textContent=g; filterGenre.appendChild(o); });
+
+function render(){
+  const q = document.getElementById('search').value.toLowerCase();
+  const genre = filterGenre.value;
+  const wrap = document.getElementById('list'); wrap.innerHTML='';
+  movies.filter(m=>{
+    if(genre && m.genre!==genre) return false;
+    if(!q) return true;
+    return m.title.toLowerCase().includes(q) || m.cast.join(' ').toLowerCase().includes(q);
+  }).forEach(m=>{
+    const el = document.createElement('div'); el.className='movie';
+    el.innerHTML = `<div class="poster">Poster</div>
+      <div class="meta">
+        <strong>${m.title}</strong> • ${m.genre} • ${m.lang} • ${m.runtime}m<br/>
+        Cast: ${m.cast.join(', ')} • Rating: ${m.rating}
+        <div class="showtimes" style="margin-top:8px;"></div>
+      </div>`;
+    const stwrap = el.querySelector('.showtimes');
+    m.showtimes.forEach(st=>{
+      const b=document.createElement('button'); b.textContent=st;
+      b.onclick = ()=> chooseShowtime(m, st);
+      stwrap.appendChild(b);
+    });
+    wrap.appendChild(el);
+  });
+}
+
+function chooseShowtime(movie, showtime){
+  // store selection then open seat selection
+  localStorage.setItem('selectedMovie', JSON.stringify({movieId: movie.id, title: movie.title, showtime}));
+  window.location.href = 'seat_selection.html';
+}
+
+document.getElementById('search').addEventListener('input', render);
+filterGenre.addEventListener('change', render);
+render();
+</script>
+</body>
+</html>

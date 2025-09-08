@@ -1,0 +1,74 @@
+<!-- Save as payment.html -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Payment</title>
+<style>
+  body{font-family:system-ui,Arial;max-width:700px;margin:28px auto;padding:12px}
+  .card{border:1px solid #eee;padding:14px;border-radius:8px}
+  input{padding:10px;border-radius:6px;border:1px solid #ccc;width:100%;margin:8px 0}
+  button{padding:10px 12px;border-radius:6px;background:#16a34a;border:0;color:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<h2>Payment</h2>
+<div id="summary" class="card">Loading...</div>
+
+<div style="margin-top:12px" class="card">
+  <h3>Mock Payment Form</h3>
+  <input id="cardName" placeholder="Cardholder name" />
+  <input id="cardNumber" placeholder="Card number (mock)" />
+  <input id="expiry" placeholder="MM/YY" />
+  <input id="cvv" placeholder="CVV" />
+  <div style="margin-top:10px"><button onclick="pay()">Pay Now</button></div>
+</div>
+
+<script>
+const selectedMovie = JSON.parse(localStorage.getItem('selectedMovie')||'null');
+const selectedSeats = JSON.parse(localStorage.getItem('selectedSeats')||'null');
+if(!selectedMovie || !selectedSeats){ alert('Missing selection'); location.href='movie_listings.html'; }
+
+const total = selectedSeats.seats.length * selectedSeats.pricePer;
+document.getElementById('summary').innerHTML = `
+  <strong>${selectedMovie.title}</strong><br/>
+  Showtime: ${selectedMovie.showtime}<br/>
+  Seats: ${selectedSeats.seats.join(', ')}<br/>
+  Price per seat: ₹${selectedSeats.pricePer}<br/>
+  <strong>Total: ₹${total}</strong>
+`;
+
+function pay(){
+  // basic form validation
+  if(!document.getElementById('cardName').value.trim()){ return alert('Enter card name'); }
+  // simulate success
+  // build booking record
+  const booking = {
+    id: 'B' + Date.now(),
+    movieId: selectedMovie.movieId,
+    title: selectedMovie.title,
+    showtime: selectedMovie.showtime,
+    seats: selectedSeats.seats,
+    total,
+    paidAt: new Date().toISOString()
+  };
+  // persist booking list
+  const bookings = JSON.parse(localStorage.getItem('bookings')||'[]');
+  bookings.push(booking);
+  localStorage.setItem('bookings', JSON.stringify(bookings));
+  // mark seats booked for that movie+showtime
+  const bookedKey = `booked-${selectedMovie.movieId}-${selectedMovie.showtime}`;
+  const prev = JSON.parse(localStorage.getItem(bookedKey) || '[]');
+  const merged = Array.from(new Set(prev.concat(selectedSeats.seats)));
+  localStorage.setItem(bookedKey, JSON.stringify(merged));
+  // remove temp selection
+  localStorage.removeItem('selectedSeats');
+  // store last booking for ticket page
+  localStorage.setItem('lastBooking', JSON.stringify(booking));
+  alert('Payment successful — booking confirmed!');
+  location.href = 'e_ticket.html';
+}
+</script>
+</body>
+</html>

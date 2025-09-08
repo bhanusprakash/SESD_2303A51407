@@ -1,0 +1,100 @@
+<!-- Save as e_ticket.html -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>E-Ticket</title>
+<style>
+  body{font-family:system-ui,Arial;max-width:720px;margin:28px auto;padding:12px}
+  .ticket{border:2px dashed #0ea5e9;padding:16px;border-radius:8px}
+  .qr{float:right}
+  button{padding:8px 12px;border-radius:6px;border:0;background:#2563eb;color:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<h2>Your E-Ticket</h2>
+<div id="ticketArea" class="ticket">Loading...</div>
+<div style="margin-top:12px">
+  <button onclick="downloadTicket()">Download Ticket (PNG)</button>
+  <button onclick="newBooking()">Book another</button>
+</div>
+
+<script>
+const booking = JSON.parse(localStorage.getItem('lastBooking')||'null');
+if(!booking){ document.getElementById('ticketArea').innerHTML = 'No recent booking found.'; }
+
+function render(){
+  const div = document.getElementById('ticketArea');
+  const info = `
+    <div style="overflow:hidden">
+      <div style="max-width:65%;float:left">
+        <h3>${booking.title}</h3>
+        <div><strong>Booking ID:</strong> ${booking.id}</div>
+        <div><strong>Showtime:</strong> ${booking.showtime}</div>
+        <div><strong>Seats:</strong> ${booking.seats.join(', ')}</div>
+        <div><strong>Total Paid:</strong> ₹${booking.total}</div>
+        <div><small>Issued: ${new Date(booking.paidAt).toLocaleString()}</small></div>
+      </div>
+      <div style="float:right" id="qrWrap"></div>
+    </div>
+    <div style="clear:both;margin-top:8px">Present this e-ticket at entry. QR contains booking id & summary.</div>
+  `;
+  div.innerHTML = info;
+  generateQRCanvas(`${booking.id}|${booking.title}|${booking.showtime}`, 160, 'qrWrap');
+}
+function generateQRCanvas(text, size, containerId){
+  // Simple visual encoding (NOT a real QR). We draw the text onto a canvas so user can download.
+  const wrap = document.getElementById(containerId);
+  const canv = document.createElement('canvas'); canv.width = size; canv.height = size;
+  const ctx = canv.getContext('2d');
+  ctx.fillStyle = '#0ea5e9'; ctx.fillRect(0,0,size,size);
+  ctx.fillStyle = '#fff'; ctx.fillRect(8,8,size-16,size-16);
+  ctx.fillStyle = '#111'; ctx.font = '10px monospace';
+  wrap.appendChild(canv);
+  // wrap text to several lines
+  const lines = [];
+  const parts = text.split('|');
+  parts.forEach((p,i)=> lines.push(p));
+  for(let i=0;i<lines.length;i++){
+    ctx.fillText(lines[i], 12, 28 + i*14);
+  }
+  // small decorative dots to mimic code
+  for(let x=0;x<8;x++){
+    for(let y=0;y<8;y++){
+      if(Math.random()>0.6) ctx.fillRect(12 + x*16, 90 + y*6, 6, 4);
+    }
+  }
+  canv.style.border='1px solid #ccc'; canv.style.borderRadius='6px';
+}
+
+// download the ticket area as PNG
+function downloadTicket(){
+  const el = document.getElementById('ticketArea');
+  // render a canvas copy
+  const canv = document.createElement('canvas'); canv.width = 800; canv.height = 420;
+  const ctx = canv.getContext('2d');
+  // background
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,canv.width,canv.height);
+  // text
+  ctx.fillStyle = '#0b5568'; ctx.font = '20px sans-serif'; ctx.fillText(booking.title, 20, 40);
+  ctx.font = '14px sans-serif'; ctx.fillStyle = '#111';
+  ctx.fillText(`Booking ID: ${booking.id}`, 20, 80);
+  ctx.fillText(`Showtime: ${booking.showtime}`, 20, 110);
+  ctx.fillText(`Seats: ${booking.seats.join(', ')}`, 20, 140);
+  ctx.fillText(`Total Paid: ₹${booking.total}`, 20, 170);
+  ctx.fillText(`Issued: ${new Date(booking.paidAt).toLocaleString()}`, 20, 200);
+  // small QR-ish box
+  ctx.fillStyle = '#0ea5e9'; ctx.fillRect(600, 30, 160, 160);
+  ctx.fillStyle = '#fff'; ctx.fillRect(610, 40, 140, 140);
+  ctx.fillStyle = '#000'; ctx.font='10px monospace'; ctx.fillText(booking.id, 620, 100);
+  // download
+  const a = document.createElement('a'); a.href = canv.toDataURL('image/png'); a.download = `${booking.id}_ticket.png`; a.click();
+}
+
+function newBooking(){ localStorage.removeItem('lastBooking'); location.href='movie_listings.html'; }
+
+if(booking) render();
+</script>
+</body>
+</html>
